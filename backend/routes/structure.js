@@ -255,16 +255,4 @@ router.use(
   })
 );
 
-router.post(
-  '/notices/:id/notify',
-  express.json(),
-  asyncHandler(async (req, res, next) => {
-    // re-use auth enforced by resource router middleware chain is not available here; guarded in server-level auth
-    return next(ApiError.badRequest());
-  })
-);
-
 module.exports = { router, audienceRoles, notifyNotice };
-
-// Express 5 does not support '*' wildcards; this middleware is unused but kept harmless.
-router.post('/notices/:id/k', (req, res, next) => next(ApiError.notFound()));
