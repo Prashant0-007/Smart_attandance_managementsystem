@@ -84,8 +84,13 @@ async function populate(docs, specs) {
     for (const doc of list) {
       if (!doc || typeof doc[field] !== 'string') continue;
       const ref = map.get(String(doc[field]));
-      if (!field.endsWith('Id')) doc[`${field}Id`] = doc[field];
-      doc[field] = ref ? pickFields(ref, spec.select) : null;
+      if (field.endsWith('Id')) {
+        // `departmentId` keeps its id; the populated document is exposed as `department`.
+        doc[field.slice(0, -2)] = ref ? pickFields(ref, spec.select) : null;
+      } else {
+        doc[`${field}Id`] = doc[field];
+        doc[field] = ref ? pickFields(ref, spec.select) : null;
+      }
     }
   }
   return docs;
