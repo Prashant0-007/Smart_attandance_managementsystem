@@ -91,7 +91,7 @@ router.get(
     if (req.query.status) filter.status = String(req.query.status);
     if (req.query.academicYearId) filter.academicYearId = String(req.query.academicYearId);
     if (req.user.role === 'student') {
-      const student = await getProfile(req.user);
+      const { student } = await getProfile(req);
       filter.semester = Number(student.semester);
       filter.departmentId = student.departmentId;
     } else if (req.user.role === 'hod' && req.user.departmentId && !req.query.departmentId) {
@@ -110,7 +110,7 @@ router.get(
     const exam = await db.findById('examinations', req.params.id);
     if (!exam) throw ApiError.notFound('Examination not found');
     if (req.user.role === 'student') {
-      const student = await getProfile(req.user);
+      const { student } = await getProfile(req);
       if (Number(student.semester) !== Number(exam.semester) || (exam.departmentId && exam.departmentId !== student.departmentId)) {
         throw ApiError.forbidden('This examination is not available to you');
       }
@@ -257,7 +257,7 @@ router.post(
     const subject = await db.findById('subjects', subjectId);
     if (!subject) throw ApiError.badRequest('Subject not found');
     if (req.user.role === 'faculty' && subject.facultyId) {
-      const profile = await getProfile(req.user);
+      const { faculty: profile } = await getProfile(req);
       if (profile && profile._id && subject.facultyId !== profile._id) {
         throw ApiError.forbidden('You are not assigned to this subject');
       }
@@ -413,7 +413,7 @@ router.get(
       if (req.query.status) delete filter.status;
     }
     if (req.user.role === 'student') {
-      const student = await getProfile(req.user);
+      const { student } = await getProfile(req);
       filter.studentId = student._id;
       filter.status = 'published';
     } else if (req.query.studentId) {
@@ -441,7 +441,7 @@ router.get(
   asyncHandler(async (req, res) => {
     let studentId = req.query.studentId ? String(req.query.studentId) : null;
     if (req.user.role === 'student') {
-      const student = await getProfile(req.user);
+      const { student } = await getProfile(req);
       studentId = student._id;
     } else if (!studentId) {
       throw ApiError.badRequest('studentId is required');
@@ -597,7 +597,7 @@ router.patch(
     }
     const subject = await db.findById('subjects', result.subjectId);
     if (req.user.role === 'faculty' && subject?.facultyId) {
-      const profile = await getProfile(req.user);
+      const { faculty: profile } = await getProfile(req);
       if (profile?._id && subject.facultyId !== profile._id) throw ApiError.forbidden('You are not assigned to this subject');
     }
     const marks = Number(req.body?.marksObtained);

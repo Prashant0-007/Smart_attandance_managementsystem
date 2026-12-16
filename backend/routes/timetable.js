@@ -119,7 +119,7 @@ router.get(
     if (req.query.day) filter.day = String(req.query.day);
 
     if (user.role === 'student') {
-      const student = await getProfile(user);
+      const { student } = await getProfile(req);
       Object.assign(filter, {
         departmentId: student.departmentId,
         courseId: student.courseId,
@@ -128,7 +128,7 @@ router.get(
       });
       delete filter.facultyId;
     } else if (user.role === 'faculty' || req.query.mine === '1') {
-      const profile = await getProfile(user);
+      const { faculty: profile } = await getProfile(req);
       if (profile && profile._id) filter.facultyId = profile._id;
     }
     if (user.role === 'hod' && !req.query.departmentId && user.departmentId) {
@@ -145,7 +145,7 @@ router.get(
   '/me',
   requirePermission('timetable.read'),
   asyncHandler(async (req, res) => {
-    const profile = await getProfile(req.user);
+    const { faculty: profile } = await getProfile(req);
     if (!profile || !profile._id) return res.json({ success: true, data: [], days: DAYS });
     const list = await shape(await db.find('timetables', { facultyId: profile._id }));
     res.json({ success: true, data: list, days: DAYS });
