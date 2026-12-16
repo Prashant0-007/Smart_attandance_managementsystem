@@ -28,21 +28,16 @@ const hashPassword = (plain) => bcrypt.hashSync(plain, 10);
 const tempPassword = () => `Sms@${crypto.randomBytes(4).toString('hex')}`;
 const isAdmin = (user) => ['super_admin', 'principal'].includes(user.role);
 
-const populateStudent = [
-  { field: 'userId', collection: 'users', select: ['name', 'email', 'phone', 'isActive', 'role'] },
-  { field: 'departmentId', collection: 'departments', select: ['name', 'code'] },
-  { field: 'courseId', collection: 'courses', select: ['name', 'code'] },
-];
+const STUDENT_POPULATE = {
+  userId: { collection: 'users', select: ['name', 'email', 'phone', 'isActive', 'role'] },
+  departmentId: { collection: 'departments', select: ['name', 'code'] },
+  courseId: { collection: 'courses', select: ['name', 'code'] },
+};
 
 async function shapeStudents(docs) {
-  const list = Array.isArray(docs) ? docs : [docs];
-  await db.populate(list, populateStudent);
-  return docs.map ? (list === docs ? list.map(simplify) : simplify(list[0])) : simplify(list[0]);
-}
-function simplify(s) {
-  if (!s) return s;
-  finalizeStudent(s);
-  return s;
+  await db.populate(docs, STUDENT_POPULATE);
+  for (const s of Array.isArray(docs) ? docs : [docs]) finalizeStudent(s);
+  return docs;
 }
 function finalizeStudent(s) {
   const u = s.user || {};
@@ -280,14 +275,14 @@ const FACULTY_RULES = {
   accountRole: enumOf(['faculty', 'hod']),
 };
 
-const populateFaculty = [
-  { field: 'userId', collection: 'users', select: ['name', 'email', 'phone', 'role', 'isActive'] },
-  { field: 'departmentId', collection: 'departments', select: ['name', 'code'] },
-];
+const FACULTY_POPULATE = {
+  userId: { collection: 'users', select: ['name', 'email', 'phone', 'role', 'isActive'] },
+  departmentId: { collection: 'departments', select: ['name', 'code'] },
+};
 
 async function shapeFacultyOne(f) {
   if (!f) return f;
-  await db.populate(f, populateFaculty);
+  await db.populate(f, FACULTY_POPULATE);
   const u = f.user || {};
   f.name = u.name || '';
   f.email = u.email || '';
@@ -310,7 +305,7 @@ router.get(
       filter.$or = [{ employeeId: { $regex: rx, $options: 'i' } }, { designation: { $regex: rx, $options: 'i' } }, { specialization: { $regex: rx, $options: 'i' } }, { userId: { $in: matched.map((m) => m._id) } }];
     }
     const result = await db.paginate('faculty', filter, { page, limit, sort: { createdAt: -1 } });
-    await db.populate(result.items, populateFaculty);
+    await db.populate(result.items, FACULTY_POPULATE);
     for (const f of result.items) {
       const u = f.user || {};
       f.name = u.name || '';
@@ -326,7 +321,7 @@ router.get(
   requirePermission('faculty.read'),
   asyncHandler(async (req, res) => {
     const faculty = await db.find('faculty', req.user.role === 'hod' && req.user.departmentId ? { departmentId: req.user.departmentId } : {});
-    await db.populate(faculty, populateFaculty);
+    await db.populate(faculty, FACULTY_POPULATE);
     const subjects = await db.find('subjects', { isActive: { $ne: false } });
     const timetable = await db.find('timetables', {});
     const data = faculty.map((f) => {
