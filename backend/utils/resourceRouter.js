@@ -27,6 +27,7 @@ function createResourceRouter(config) {
     populate = null,
     searchFields = [],
     numericFilters = [],
+    booleanFilters = [],
     allowedFilters = [],
     dateField = null,
     sortFields = [],
@@ -71,7 +72,9 @@ function createResourceRouter(config) {
       for (const key of allowedFilters) {
         const raw = req.query[key];
         if (raw === undefined || raw === '') continue;
-        filter[key] = numericFilters.includes(key) ? Number(raw) : String(raw);
+        if (numericFilters.includes(key)) filter[key] = Number(raw);
+        else if (booleanFilters.includes(key)) filter[key] = raw === 'true' || raw === '1';
+        else filter[key] = String(raw);
       }
       if (scope) Object.assign(filter, (await scope(req)) || {});
       if (dateField && (req.query.from || req.query.to)) {

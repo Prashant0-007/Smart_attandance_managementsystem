@@ -32,6 +32,7 @@ const collections = {
       name: S({ required: true }),
       code: S({ required: true, unique: true }),
       hodId: REF('faculty'),
+      hodName: S(),
       description: S(),
       building: S(),
       establishedYear: N(),
