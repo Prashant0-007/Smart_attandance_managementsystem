@@ -4,7 +4,9 @@ const express = require('express');
 const db = require('../db');
 const ApiError = require('../utils/apiError');
 const { asyncHandler, parsePagination, escapeRegex, round } = require('../utils/helpers');
-const { validatePayload, str, num, id, date, bool, enumOf, arrayOfObject } = require('../utils/validate');
+const { validatePayload, str, num, id, date, bool, enumOf } = require('../utils/validate');
+
+const arrayOfObject = (extra = {}) => ({ type: 'array', items: 'object', ...extra });
 const { authenticate, requirePermission, getProfile, departmentScope } = require('../middleware/auth');
 const { getSettings } = require('../services/settings');
 const { notify, notifyMany } = require('../services/notifications');
