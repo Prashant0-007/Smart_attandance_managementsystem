@@ -52,9 +52,9 @@ async function shape(docs) {
 
 function resolveHours(g) {
   if (!g.resolvedAt) return null;
-  const start = new Date(g.createdAt || g._id && Date.now());
+  const start = new Date(g.createdAt || 0);
   const end = new Date(g.resolvedAt);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || !g.createdAt) return null;
   return round(Math.max(0, end.getTime() - start.getTime()) / 3600000, 2);
 }
 
@@ -81,11 +81,7 @@ router.get(
     } else if (req.user.role === 'hod' && req.user.departmentId) {
       filter.departmentId = req.user.departmentId;
     }
-    if (req.query.mine === '1') {
-      filter.assignedTo = req.user._id;
-      delete filter.assignedTo;
-      filter.assignedTo = String(req.user._id);
-    }
+    if (req.query.mine === '1') filter.assignedTo = String(req.user._id);
     const q = String(req.query.q || '').trim();
     if (q) {
       const rx = escapeRegex(q);
@@ -243,9 +239,7 @@ router.patch(
     let assignedUser = null;
     if (payload.assignedTo) {
       assignedUser = await db.findById('users', payload.assignedTo);
-      if (!assignedUser || !assignedUser.isActive === false) {
-        if (!assignedUser) throw ApiError.badRequest('Assigned staff member not found');
-      }
+      if (!assignedUser) throw ApiError.badRequest('Assigned staff member not found');
       patch.assignedTo = assignedUser._id;
     }
 
